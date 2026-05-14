@@ -1,0 +1,9 @@
+__pycache__/
+.venv/
+*.zip
+*.pkl
+*.h5
+*.pth
+ml_dataset/
+results/
+models/

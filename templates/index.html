@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🌸 FlowerMind AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --yellow:    #FFD94A;
+    --yellow-lt: #FFF3B0;
+    --green:     #7ED96A;
+    --green-lt:  #D4F5CC;
+    --green-dk:  #3DA830;
+    --lavender:  #C9B8F0;
+    --lav-lt:    #EDE8FB;
+    --lav-dk:    #8A6FD8;
+    --white:     #FEFEFE;
+    --dark:      #1A1A2E;
+    --gray:      #6B7280;
+    --card-bg:   rgba(255,255,255,0.85);
+    --shadow:    0 20px 60px rgba(26,26,46,0.12);
+    --shadow-sm: 0 8px 24px rgba(26,26,46,0.08);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #F0F7EE;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+  .bg-blob {
+    position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.35;
+    pointer-events: none; z-index: 0; animation: blobFloat 8s ease-in-out infinite;
+  }
+  .blob1 { width: 500px; height: 500px; background: var(--yellow); top: -100px; left: -150px; animation-delay: 0s; }
+  .blob2 { width: 400px; height: 400px; background: var(--lavender); top: 30%; right: -100px; animation-delay: 2s; }
+  .blob3 { width: 350px; height: 350px; background: var(--green); bottom: -100px; left: 30%; animation-delay: 4s; }
+  .blob4 { width: 250px; height: 250px; background: var(--yellow-lt); top: 60%; left: -80px; animation-delay: 1s; }
+  @keyframes blobFloat {
+    0%, 100% { transform: translate(0,0) scale(1); }
+    33%       { transform: translate(30px,-20px) scale(1.05); }
+    66%       { transform: translate(-20px,30px) scale(0.95); }
+  }
+  .petal { position: fixed; pointer-events: none; z-index: 1; font-size: 1.5rem; animation: petalFall linear infinite; opacity: 0.6; }
+  @keyframes petalFall {
+    0%   { transform: translateY(-50px) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.6; }
+    90%  { opacity: 0.4; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+  .container { position: relative; z-index: 2; max-width: 1100px; margin: 0 auto; padding: 0 24px 60px; }
+  header { text-align: center; padding: 60px 0 40px; animation: fadeDown 0.8s ease both; }
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-30px); } to { opacity:1; transform:translateY(0); } }
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--dark); color: var(--yellow);
+    padding: 8px 20px; border-radius: 100px; font-size: 0.8rem;
+    font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 20px; animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,217,74,0.4); }
+    50%       { box-shadow: 0 0 0 12px rgba(255,217,74,0); }
+  }
+  h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.8rem,6vw,5rem); font-weight: 900; color: var(--dark); line-height: 1.1; margin-bottom: 16px; }
+  h1 span.highlight { background: linear-gradient(135deg, var(--green-dk), var(--lav-dk)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .subtitle { font-size: 1.1rem; color: var(--gray); max-width: 500px; margin: 0 auto; line-height: 1.6; }
+
+  /* UPLOAD CARD — only this one triggers file picker */
+  .upload-card {
+    background: var(--card-bg); backdrop-filter: blur(20px);
+    border-radius: 28px; padding: 40px; box-shadow: var(--shadow);
+    border: 2px dashed transparent; transition: all 0.3s ease;
+    margin-bottom: 40px; animation: fadeUp 0.8s 0.2s ease both;
+    cursor: pointer; position: relative; overflow: hidden;
+  }
+  .upload-card::before {
+    content: ''; position: absolute; inset: 0; border-radius: 26px; padding: 2px;
+    background: linear-gradient(135deg, var(--yellow), var(--green), var(--lavender));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none;
+  }
+
+  .upload-card:hover::before, .upload-card.dragover::before { opacity: 1; }
+  .upload-card.dragover { background: var(--lav-lt); transform: scale(1.01); }
+
+  /* TEXT ANALYSIS CARD — no file picker, cursor normal */
+  .text-card {
+    background: var(--card-bg); backdrop-filter: blur(20px);
+    border-radius: 28px; padding: 40px; box-shadow: var(--shadow);
+    margin-bottom: 40px; animation: fadeUp 0.8s 0.3s ease both;
+    cursor: default; position: relative; overflow: hidden;
+    z-index: 5;
+  }
+
+  .text-card::before {
+    content: ''; position: absolute; inset: 0; border-radius: 26px; padding: 2px;
+    background: linear-gradient(135deg, var(--lavender), var(--lav-dk), var(--green));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; opacity: 1;
+    pointer-events: none;
+  }
+
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+  .upload-icon { font-size: 4rem; margin-bottom: 16px; display: block; animation: bounce 2s ease infinite; }
+  @keyframes bounce { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
+  .upload-card h2 { font-family: 'Playfair Display', serif; font-size: 1.6rem; color: var(--dark); margin-bottom: 8px; }
+  .upload-card p { color: var(--gray); font-size: 0.95rem; margin-bottom: 24px; }
+  #fileInput { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 32px; border-radius: 100px;
+    font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 600;
+    border: none; cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative; overflow: hidden; text-decoration: none;
+  }
+  .btn::after { content:''; position:absolute; inset:0; background:rgba(255,255,255,0.2); opacity:0; transition:opacity 0.2s; }
+  .btn:hover::after { opacity:1; }
+  .btn:hover { transform: translateY(-3px) scale(1.04); }
+  .btn:active { transform: translateY(0) scale(0.98); }
+  .btn-yellow { background: linear-gradient(135deg,var(--yellow),#FFC107); color:var(--dark); box-shadow:0 8px 24px rgba(255,217,74,0.5); }
+  .btn-green  { background: linear-gradient(135deg,var(--green),var(--green-dk)); color:white; box-shadow:0 8px 24px rgba(126,217,106,0.5); }
+  .btn-lavender { background: linear-gradient(135deg,var(--lavender),var(--lav-dk)); color:white; box-shadow:0 8px 24px rgba(201,184,240,0.5); }
+  .btn-dark   { background: var(--dark); color:var(--yellow); box-shadow:0 8px 24px rgba(26,26,46,0.3); }
+  .btn-group  { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:8px; }
+
+  /* TEXTAREA */
+  #analysisText {
+    width: 100%; height: 140px;
+    background: #ffffff; border: 2px solid #e5e7eb;
+    border-radius: 12px; color: #1A1A2E;
+    padding: 1rem; font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; outline: none; resize: vertical;
+    display: block; margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  #analysisText:focus { border-color: var(--lav-dk); }
+
+  #preview-section { display:none; margin-bottom:32px; animation:fadeUp 0.5s ease both; }
+  #preview-img { width:100%; max-height:320px; object-fit:contain; border-radius:20px; box-shadow:var(--shadow); background:var(--dark); }
+  .preview-label { text-align:center; margin-top:12px; font-size:0.9rem; color:var(--gray); }
+
+  #loading { display:none; text-align:center; padding:40px; animation:fadeUp 0.3s ease both; }
+  .spinner { width:60px; height:60px; border:4px solid var(--green-lt); border-top-color:var(--green-dk); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 20px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-text { font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--dark); }
+  .loading-dots::after { content:''; animation:dots 1.5s steps(4,end) infinite; }
+  @keyframes dots { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} 100%{content:''} }
+
+  #results { display:none; }
+  .results-header { text-align:center; margin-bottom:32px; animation:fadeDown 0.5s ease both; }
+  .results-header h2 { font-family:'Playfair Display',serif; font-size:2rem; color:var(--dark); }
+  .results-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:24px; margin-bottom:32px; }
+  .result-card { border-radius:24px; padding:28px; box-shadow:var(--shadow-sm); transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); animation:cardPop 0.5s ease both; position:relative; overflow:hidden; }
+  .result-card:hover { transform:translateY(-6px) scale(1.01); box-shadow:var(--shadow); }
+  @keyframes cardPop { from{opacity:0;transform:scale(0.9) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+  .card-dl { background:linear-gradient(135deg,var(--yellow-lt),#FFF8E7); border:2px solid var(--yellow); animation-delay:0.1s; }
+  .card-ml { background:linear-gradient(135deg,var(--green-lt),#E8FAE5); border:2px solid var(--green); animation-delay:0.2s; }
+  .card-ai { background:linear-gradient(135deg,var(--lav-lt),#F0ECFF); border:2px solid var(--lavender); animation-delay:0.3s; }
+  .card-tag { display:inline-flex; align-items:center; gap:6px; font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 12px; border-radius:100px; margin-bottom:16px; }
+  .tag-dl { background:var(--yellow); color:var(--dark); }
+  .tag-ml { background:var(--green); color:white; }
+  .tag-ai { background:var(--lavender); color:var(--dark); }
+  .card-flower-name { font-family:'Playfair Display',serif; font-size:2rem; color:var(--dark); margin-bottom:4px; text-transform:capitalize; }
+  .card-emoji { font-size:2.5rem; margin-bottom:8px; display:block; }
+  .confidence-bar-wrap { margin:16px 0 8px; }
+  .conf-label { display:flex; justify-content:space-between; font-size:0.85rem; color:var(--gray); margin-bottom:6px; font-weight:500; }
+  .conf-bar-bg { height:10px; background:rgba(0,0,0,0.08); border-radius:100px; overflow:hidden; }
+  .conf-bar-fill { height:100%; border-radius:100px; background:linear-gradient(90deg,var(--green-dk),var(--yellow)); width:0%; transition:width 1.2s cubic-bezier(0.34,1.56,0.64,1); }
+  .mini-bars { margin-top:16px; }
+  .mini-bar-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .mini-label { font-size:0.8rem; width:80px; text-transform:capitalize; color:var(--dark); font-weight:500; }
+  .mini-bg { flex:1; height:8px; background:rgba(0,0,0,0.07); border-radius:100px; overflow:hidden; }
+  .mini-fill { height:100%; border-radius:100px; background:linear-gradient(90deg,var(--lavender),var(--lav-dk)); width:0%; transition:width 1s ease; }
+  .mini-val { font-size:0.75rem; color:var(--gray); width:38px; text-align:right; }
+  .ml-row { display:flex; gap:12px; margin-top:12px; }
+  .ml-chip { flex:1; background:white; border-radius:16px; padding:14px; text-align:center; box-shadow:var(--shadow-sm); }
+  .ml-chip .chip-label { font-size:0.72rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--gray); margin-bottom:6px; }
+  .ml-chip .chip-val { font-family:'Playfair Display',serif; font-size:1.2rem; color:var(--dark); text-transform:capitalize; }
+  .ai-details { margin-top:12px; font-size:0.9rem; line-height:1.7; color:#374151; background:rgba(255,255,255,0.6); border-radius:14px; padding:14px; max-height:220px; overflow-y:auto; white-space:pre-wrap; }
+  .ai-details::-webkit-scrollbar { width:4px; }
+  .ai-details::-webkit-scrollbar-thumb { background:var(--lavender); border-radius:100px; }
+  .again-section { text-align:center; margin-top:16px; animation:fadeUp 0.5s 0.4s ease both; }
+
+  footer { text-align:center; padding:32px 0 16px; color:var(--gray); font-size:0.85rem; position:relative; z-index:2; }
+
+  .chat-toggle { position:fixed; bottom:30px; right:30px; width:65px; height:65px; background:linear-gradient(135deg,var(--lav-dk),var(--lavender)); color:white; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.8rem; box-shadow:0 10px 30px rgba(138,111,216,0.4); cursor:pointer; z-index:1000; transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+  .chat-toggle:hover { transform:scale(1.1) rotate(10deg); box-shadow:0 15px 40px rgba(138,111,216,0.6); }
+  .chat-window { position:fixed; bottom:110px; right:30px; width:380px; height:550px; background:rgba(255,255,255,0.85); backdrop-filter:blur(25px); border-radius:24px; box-shadow:var(--shadow); border:1px solid rgba(255,255,255,0.3); display:none; flex-direction:column; z-index:1000; overflow:hidden; }
+  .chat-header { background:var(--dark); color:white; padding:18px 24px; display:flex; justify-content:space-between; align-items:center; }
+  .chat-header h3 { font-family:'Playfair Display',serif; font-size:1.1rem; }
+  .chat-header button { background:none; border:none; color:white; cursor:pointer; font-size:1.2rem; }
+  .chat-messages { flex:1; padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+  .msg { max-width:80%; padding:12px 16px; border-radius:18px; font-size:0.9rem; line-height:1.5; }
+  .msg.bot { align-self:flex-start; background:var(--lav-lt); color:var(--dark); border-bottom-left-radius:4px; }
+  .msg.user { align-self:flex-end; background:var(--green); color:white; border-bottom-right-radius:4px; }
+  .chat-input-area { padding:16px; background:rgba(255,255,255,0.5); display:flex; gap:10px; }
+  .chat-input-area input { flex:1; padding:12px 18px; border-radius:100px; border:1px solid rgba(0,0,0,0.1); outline:none; font-family:inherit; }
+  .chat-input-area button { width:45px; height:45px; background:var(--lav-dk); color:white; border:none; border-radius:50%; cursor:pointer; font-size:1.2rem; display:flex; align-items:center; justify-content:center; }
+
+  @media (max-width:640px) {
+    header { padding:40px 0 28px; }
+    .upload-card, .text-card { padding:28px 20px; }
+    .results-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-blob blob1"></div>
+<div class="bg-blob blob2"></div>
+<div class="bg-blob blob3"></div>
+<div class="bg-blob blob4"></div>
+
+<div class="container">
+
+  <header>
+    <div class="logo-badge">🌿 AI Powered &nbsp;•&nbsp; 3 Models</div>
+    <h1>Flower<span class="highlight">Mind</span> AI</h1>
+    <p class="subtitle">Upload any flower photo — our AI identifies it using Deep Learning, Machine Learning, and Agentic AI simultaneously.</p>
+  </header>
+
+  <!-- ── UPLOAD CARD (file picker only) ── -->
+  <div class="upload-card" id="dropZone">
+    <input type="file" id="fileInput" accept="image/*"/>
+    <span class="upload-icon">📸</span>
+    <h2>Drop your flower here</h2>
+    <p>or click to browse — supports JPG, PNG, WEBP</p>
+    <div class="btn-group">
+      <button class="btn btn-yellow" id="choosePhotoBtn">
+        🌸 Choose Photo
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TEXT ANALYSIS CARD (completely separate, no file picker) ── -->
+  <div class="text-card">
+    <h3 style="font-family:'Playfair Display',serif; font-size:1.4rem; color:var(--dark); margin-bottom:8px;">📝 Review & Lyrics Analysis</h3>
+    <p style="color:var(--gray); font-size:0.95rem; margin-bottom:20px;">BART ML Model — type your review or song lyrics below and get sentiment result</p>
+    <textarea id="analysisText" placeholder="Type your review or lyrics here..."></textarea>
+    <button class="btn btn-lavender" id="analyzeSentimentBtn">🔍 Analyze Sentiment</button>
+    <div id="analysisResult" style="margin-top:1.5rem; font-weight:600; display:none; padding:1rem; border-radius:12px; background:var(--lav-lt);">
+      Result: <span id="predictionText" style="font-size:1.1rem;">...</span>
+    </div>
+  </div>
+
+  <!-- PREVIEW -->
+  <div id="preview-section">
+    <img id="preview-img" src="" alt="Preview"/>
+    <p class="preview-label" id="preview-label"></p>
+    <div class="btn-group" style="margin-top:20px;">
+      <button class="btn btn-green" id="analyzeBtn" onclick="analyzeImage()">🔍 Analyze Flower</button>
+      <button class="btn btn-dark" onclick="resetAll()">✕ Clear</button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <p class="loading-text">Analyzing your flower<span class="loading-dots"></span></p>
+    <p style="color:var(--gray);margin-top:8px;font-size:0.9rem;">Running 3 AI models simultaneously</p>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="results-header">
+      <h2>✨ Analysis Complete!</h2>
+      <p style="color:var(--gray);margin-top:6px;">Here's what our 3 models found</p>
+    </div>
+    <div class="results-grid">
+      <div class="result-card card-dl" id="dlCard">
+        <span class="card-tag tag-dl">🧠 Deep Learning</span>
+        <span class="card-emoji" id="dlEmoji"></span>
+        <div class="card-flower-name" id="dlFlower"></div>
+        <div style="font-size:0.85rem;color:var(--gray);margin-bottom:4px;">ResNet18 · Transfer Learning</div>
+        <div class="confidence-bar-wrap">
+          <div class="conf-label"><span>Confidence</span><span id="dlConfText">0%</span></div>
+          <div class="conf-bar-bg"><div class="conf-bar-fill" id="dlConfBar"></div></div>
+        </div>
+        <div class="mini-bars" id="dlMiniBars"></div>
+      </div>
+      <div class="result-card card-ml" id="mlCard">
+        <span class="card-tag tag-ml">🌿 Machine Learning</span>
+        <div style="font-size:0.85rem;color:var(--gray);margin-bottom:12px;">Feature-based · Color + Edge + Contrast</div>
+        <div class="ml-row">
+          <div class="ml-chip">
+            <div class="chip-label">🌲 Random Forest</div>
+            <div class="chip-val" id="rfResult"></div>
+            <div style="font-size:1.4rem;margin-top:4px;" id="rfEmoji"></div>
+          </div>
+          <div class="ml-chip">
+            <div class="chip-label">🔵 KNN</div>
+            <div class="chip-val" id="knnResult"></div>
+            <div style="font-size:1.4rem;margin-top:4px;" id="knnEmoji"></div>
+          </div>
+        </div>
+        <div style="margin-top:16px;font-size:0.82rem;color:var(--gray);background:rgba(255,255,255,0.5);border-radius:12px;padding:10px;">
+          ℹ️ ML uses color/edge features — lower accuracy than DL is expected (46% vs 92%)
+        </div>
+      </div>
+      <div class="result-card card-ai" id="aiCard" style="grid-column:1/-1;">
+        <span class="card-tag tag-ai">🤖 Agentic AI</span>
+        <div style="font-size:0.85rem;color:var(--gray);margin-bottom:8px;">Groq · LLaMA 3.3 · Botanical Expert</div>
+        <div class="ai-details" id="aiDetails"></div>
+      </div>
+    </div>
+    <div class="again-section">
+      <button class="btn btn-lavender" onclick="resetAll()">🌸 Analyze Another Flower</button>
+    </div>
+  </div>
+
+  <!-- CHATBOT -->
+  <div id="chat-toggle" class="chat-toggle" onclick="toggleChat()"><span>💬</span></div>
+  <div id="chat-window" class="chat-window">
+    <div class="chat-header">
+      <h3>🌸 FlowerMind Assistant</h3>
+      <button onclick="toggleChat()">✕</button>
+    </div>
+    <div id="chat-messages" class="chat-messages">
+      <div class="msg bot">Hello! I'm your botanical assistant. Ask me anything about flowers or plants!</div>
+    </div>
+    <div class="chat-input-area">
+      <input type="text" id="chat-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendMessage()"/>
+      <button onclick="sendMessage()">➔</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>🌸 FlowerMind AI &nbsp;·&nbsp; Deep Learning + Machine Learning + Agentic AI &nbsp;·&nbsp; Flowers Dataset</footer>
+
+<script>
+  // ── FLOATING PETALS ──
+  const petals = ['🌸','🌼','🌺','🍃','🌿','✿'];
+  for (let i = 0; i < 12; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.textContent = petals[Math.floor(Math.random() * petals.length)];
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.fontSize = (0.8 + Math.random() * 1.2) + 'rem';
+    p.style.animationDuration = (8 + Math.random() * 12) + 's';
+    p.style.animationDelay = (Math.random() * 15) + 's';
+    document.body.appendChild(p);
+  }
+
+  // ── FILE HANDLING ──
+  let selectedFile = null;
+  const dropZone  = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+
+  // Only "Choose Photo" button opens file picker
+  document.getElementById('choosePhotoBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    fileInput.click();
+  });
+
+  // dropZone click opens file picker ONLY if clicking the icon or background of THAT card
+  dropZone.addEventListener('click', (e) => {
+    // Only trigger if clicking inside the dropZone itself, not other cards
+    if (e.currentTarget.id === 'dropZone' && e.target.id !== 'choosePhotoBtn') {
+       fileInput.click();
+    }
+  });
+
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) handleFile(file);
+  });
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  function handleFile(file) {
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('preview-img').src = e.target.result;
+      document.getElementById('preview-label').textContent = `📁 ${file.name} · ${(file.size/1024).toFixed(1)} KB`;
+      document.getElementById('dropZone').style.display = 'none';
+      document.getElementById('preview-section').style.display = 'block';
+      document.getElementById('results').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── ANALYZE IMAGE ──
+  async function analyzeImage() {
+    if (!selectedFile) return;
+    document.getElementById('preview-section').style.display = 'none';
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+    document.querySelector('.text-card').style.display = 'none';
+
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+    try {
+      const res = await fetch('/predict', { method: 'POST', body: formData });
+      const data = await res.json();
+      showResults(data);
+    } catch (err) {
+      alert('Error: ' + err.message);
+      resetAll();
+    }
+  }
+
+  // ── SHOW RESULTS ──
+  function showResults(data) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('results').style.display = 'block';
+    const dl = data.deep_learning || {};
+    if (!dl.error) {
+      document.getElementById('dlEmoji').textContent = dl.emoji || '🌸';
+      document.getElementById('dlFlower').textContent = dl.flower || '—';
+      document.getElementById('dlConfText').textContent = dl.confidence + '%';
+      setTimeout(() => { document.getElementById('dlConfBar').style.width = dl.confidence + '%'; }, 100);
+      const mb = document.getElementById('dlMiniBars');
+      mb.innerHTML = '';
+      if (dl.all_probs) {
+        Object.entries(dl.all_probs).sort((a,b) => b[1]-a[1]).forEach(([name, prob], i) => {
+          mb.innerHTML += `<div class="mini-bar-row"><span class="mini-label">${name}</span><div class="mini-bg"><div class="mini-fill" id="mf${i}" style="width:0%"></div></div><span class="mini-val">${prob}%</span></div>`;
+          setTimeout(() => { const el = document.getElementById('mf'+i); if(el) el.style.width = prob+'%'; }, 200 + i*80);
+        });
+      }
+    }
+    const ml = data.machine_learning || {};
+    if (!ml.error) {
+      document.getElementById('rfResult').textContent = ml.random_forest || '—';
+      document.getElementById('rfEmoji').textContent = ml.rf_emoji || '🌸';
+      document.getElementById('knnResult').textContent = ml.knn || '—';
+      document.getElementById('knnEmoji').textContent = ml.knn_emoji || '🌸';
+    } else {
+      document.getElementById('rfResult').textContent = 'N/A';
+      document.getElementById('knnResult').textContent = 'N/A';
+    }
+    const ai = data.agentic_ai || {};
+    document.getElementById('aiDetails').textContent = ai.details || ai.error || 'No details available.';
+  }
+
+  // ── RESET ──
+  function resetAll() {
+    selectedFile = null;
+    document.getElementById('fileInput').value = '';
+    document.getElementById('preview-img').src = '';
+    document.getElementById('dropZone').style.display = 'block';
+    document.getElementById('preview-section').style.display = 'none';
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('dlConfBar').style.width = '0%';
+    document.querySelector('.text-card').style.display = 'block';
+  }
+
+
+  // ── ANALYZE TEXT (completely separate, no file picker) ──
+  document.getElementById('analyzeSentimentBtn').addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const text = document.getElementById('analysisText').value.trim();
+    const resultDiv = document.getElementById('analysisResult');
+    const predSpan = document.getElementById('predictionText');
+    if (!text) { alert('Please type some text first!'); return; }
+    resultDiv.style.display = 'block';
+    predSpan.textContent = 'Analyzing...';
+    predSpan.style.color = '#6366f1';
+    try {
+      const res = await fetch('/analyze_text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      predSpan.textContent = data.prediction;
+      
+      // Add a nice color and emoji
+      let emoji = '❓';
+      if (data.prediction === 'recommended') {
+        predSpan.style.color = '#10b981';
+        emoji = '✅';
+      } else if (data.prediction === 'neutral') {
+        predSpan.style.color = '#f59e0b';
+        emoji = '⚠️';
+      } else {
+        predSpan.style.color = '#ef4444';
+        emoji = '❌';
+      }
+      predSpan.textContent = `${emoji} ${data.prediction.toUpperCase()}`;
+      
+    } catch (e) {
+      predSpan.textContent = 'Error: ' + e.message;
+    }
+  });
+
+
+  // ── CHATBOT ──
+  function toggleChat() {
+    const win = document.getElementById('chat-window');
+    win.style.display = (win.style.display === 'flex') ? 'none' : 'flex';
+  }
+  async function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const msgText = input.value.trim();
+    if (!msgText) return;
+    appendMessage('user', msgText);
+    input.value = '';
+    const typingMsg = appendMessage('bot', 'Thinking...');
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msgText, model: 'openrouter' })
+      });
+      const data = await res.json();
+      typingMsg.textContent = data.response;
+    } catch (err) {
+      typingMsg.textContent = 'Error: ' + err.message;
+    }
+  }
+  function appendMessage(sender, text) {
+    const msgs = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = `msg ${sender}`;
+    div.textContent = text;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div;
+  }
+</script>
+</body>
+</html>
